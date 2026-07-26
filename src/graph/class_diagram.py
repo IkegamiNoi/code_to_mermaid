@@ -23,8 +23,8 @@ def build_class_diagram(model: CodeModel, options: GraphOptions | None = None) -
     for c in model.classes:
         classes_by_module.setdefault(c.module, []).append(c)
 
-                                                                  
-                                                                       
+                                                         
+                                                                      
     cls_id_by_name: dict[str, str] = {c.name: cls_id(c.module, c.name) for c in model.classes}
 
     nodes = _build_nodes(model, classes_by_module, opts)
@@ -78,6 +78,13 @@ def _build_edges(
     model: CodeModel, cls_id_by_name: dict[str, str], order_index: dict[str, int]
 ) -> list[GraphEdge]:
     
+
+
+
+
+                                               
+    valid_cls_ids: set[str] = {cls_id(c.module, c.name) for c in model.classes}
+
     seen: set[tuple[str, str, str]] = set()
     raw: list[GraphEdge] = []
 
@@ -88,21 +95,28 @@ def _build_edges(
         seen.add(key)
         raw.append(GraphEdge(src=src, dst=dst, type=edge_type))
 
+    def resolve_endpoint(name: str, module: str | None) -> str | None:
+        
+        if module is not None:
+            full_id = cls_id(module, name)
+            return full_id if full_id in valid_cls_ids else None
+        return cls_id_by_name.get(name)
+
                                               
     for c in model.classes:
         child_id = cls_id(c.module, c.name)
         for base in c.bases:
             if not base.resolved:
                 continue
-            base_id = cls_id_by_name.get(base.name)
+            base_id = resolve_endpoint(base.name, base.base_module)
             if base_id is None:
                 continue
             add(child_id, base_id, "inherits")
 
                                                         
     for comp in model.compositions:
-        holder_id = cls_id_by_name.get(comp.holder)
-        held_id = cls_id_by_name.get(comp.held)
+        holder_id = resolve_endpoint(comp.holder, comp.holder_module)
+        held_id = resolve_endpoint(comp.held, comp.held_module)
         if holder_id is None or held_id is None:
             continue
         add(holder_id, held_id, "has")

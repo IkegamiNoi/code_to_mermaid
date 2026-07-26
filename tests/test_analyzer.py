@@ -217,10 +217,16 @@ class TestInheritanceComposition(unittest.TestCase):
         b = "from a import Base\n\nclass Child(Base, object):\n    pass\n"
         model = build_code_model([_parse("a", a), _parse("b", b)])
         child = next(c for c in model.classes if c.name == "Child")
-        self.assertEqual(child.bases[0], child.bases[0].__class__(name="Base", resolved=True))
-                             
+        self.assertEqual(
+            child.bases[0],
+            child.bases[0].__class__(name="Base", resolved=True, base_module="a"),
+        )
+                                       
+        self.assertEqual(child.bases[0].base_module, "a")
+                                           
         self.assertFalse(child.bases[1].resolved)
         self.assertEqual(child.bases[1].name, "object")
+        self.assertIsNone(child.bases[1].base_module)
 
     def test_composition_self_assign(self) -> None:
         src = (
@@ -236,6 +242,15 @@ class TestInheritanceComposition(unittest.TestCase):
         src = "class B:\n    pass\n\nclass A:\n    b: B\n"
         model = build_code_model([_parse("m", src)])
         self.assertIn(("A", "B"), {(c.holder, c.held) for c in model.compositions})
+
+    def test_composition_module_propagated(self) -> None:
+                                                             
+        a = "class B:\n    pass\n"
+        b = "from a import B\n\nclass A:\n    b: B\n"
+        model = build_code_model([_parse("a", a), _parse("b", b)])
+        edge = next(e for e in model.compositions if (e.holder, e.held) == ("A", "B"))
+        self.assertEqual(edge.holder_module, "b")
+        self.assertEqual(edge.held_module, "a")
 
     def test_composition_dedup(self) -> None:
         src = (

@@ -27,7 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("target_dir", help="解析対象フォルダ（ソースのルート）")
     parser.add_argument(
         "--lang",
-        choices=("python", "cpp", "cpp_qt"),
+        choices=("python", "cpp", "cpp_qt", "cpp_qml"),
         default="python",
         help="解析対象言語（既定: python）",
     )

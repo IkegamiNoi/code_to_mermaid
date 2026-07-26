@@ -29,6 +29,7 @@ _LANGUAGE_ITEMS: tuple[tuple[str, str], ...] = (
     ("Python", "python"),
     ("C++", "cpp"),
     ("C++ & Qt", "cpp_qt"),
+    ("C++ & QML", "cpp_qml"),
 )
 
                                      

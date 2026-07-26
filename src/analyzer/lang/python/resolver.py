@@ -339,7 +339,9 @@ class _Resolver:
                 for chain, expr in pc.bases:
                     target = self._resolve_class_ref(chain, pc.module) if chain else None
                     if target is not None:
-                        refs.append(BaseRef(name=target[1], resolved=True))
+                        refs.append(
+                            BaseRef(name=target[1], resolved=True, base_module=target[0])
+                        )
                         resolved_bases.append(target)
                     else:
                         refs.append(BaseRef(name=expr, resolved=False))
@@ -372,7 +374,15 @@ class _Resolver:
                         _full_id(target[0], target[1]), (target[1], 1 << 30)
                     )
                     keyed.append(
-                        ((holder_key, held_key), CompositionEdge(holder=pc.name, held=target[1]))
+                        (
+                            (holder_key, held_key),
+                            CompositionEdge(
+                                holder=pc.name,
+                                held=target[1],
+                                holder_module=pc.module,
+                                held_module=target[0],
+                            ),
+                        )
                     )
         keyed.sort(key=lambda ke: ke[0])
         return [edge for _, edge in keyed]

@@ -224,6 +224,91 @@ class TestClassDiagram(unittest.TestCase):
         g = build_class_diagram(model)
         self.assertEqual(g.edges, [])
 
+    def _collision_model(self):
+                                                                      
+        return CodeModel(
+            modules=[
+                Module(name="a", path="a.py"),
+                Module(name="b", path="b.py"),
+            ],
+            classes=[
+                ClassInfo(name="Handler", module="a", bases=(), lineno=1),
+                ClassInfo(
+                    name="Child",
+                    module="a",
+                    bases=(BaseRef(name="Handler", resolved=True, base_module="a"),),
+                    lineno=5,
+                ),
+                ClassInfo(name="Owner", module="a", bases=(), lineno=9),
+                ClassInfo(name="Handler", module="b", bases=(), lineno=1),
+            ],
+            compositions=[
+                CompositionEdge(
+                    holder="Owner", held="Handler", holder_module="a", held_module="a"
+                )
+            ],
+        )
+
+    def test_full_id_endpoint_resolves_to_correct_module(self):
+        g = build_class_diagram(self._collision_model())
+        edges = _edge_set(g)
+                                                          
+        self.assertIn(("cls::a.Child", "cls::a.Handler", "inherits"), edges)
+        self.assertNotIn(("cls::a.Child", "cls::b.Handler", "inherits"), edges)
+        self.assertIn(("cls::a.Owner", "cls::a.Handler", "has"), edges)
+        self.assertNotIn(("cls::a.Owner", "cls::b.Handler", "has"), edges)
+
+    def test_module_none_falls_back_to_name_match(self):
+                                                                    
+        model = CodeModel(
+            modules=[Module(name="m", path="m.py")],
+            classes=[
+                ClassInfo(name="Base", module="m", bases=(), lineno=1),
+                ClassInfo(
+                    name="Child",
+                    module="m",
+                    bases=(BaseRef(name="Base", resolved=True, base_module=None),),
+                    lineno=5,
+                ),
+                ClassInfo(name="Field", module="m", bases=(), lineno=9),
+            ],
+            compositions=[
+                CompositionEdge(
+                    holder="Child", held="Field", holder_module=None, held_module=None
+                )
+            ],
+        )
+        edges = _edge_set(build_class_diagram(model))
+        self.assertIn(("cls::m.Child", "cls::m.Base", "inherits"), edges)
+        self.assertIn(("cls::m.Child", "cls::m.Field", "has"), edges)
+
+    def test_full_id_missing_endpoint_not_edged(self):
+                                                          
+        model = CodeModel(
+            modules=[Module(name="m", path="m.py")],
+            classes=[
+                ClassInfo(
+                    name="Child",
+                    module="m",
+                    bases=(BaseRef(name="Ghost", resolved=True, base_module="other"),),
+                    lineno=1,
+                ),
+                ClassInfo(name="Owner", module="m", bases=(), lineno=5),
+            ],
+            compositions=[
+                CompositionEdge(
+                    holder="Owner", held="Ghost", holder_module="m", held_module="other"
+                )
+            ],
+        )
+        self.assertEqual(build_class_diagram(model).edges, [])
+
+    def test_edges_are_deterministic(self):
+        model = self._collision_model()
+        first = [(e.src, e.dst, e.type) for e in build_class_diagram(model).edges]
+        second = [(e.src, e.dst, e.type) for e in build_class_diagram(model).edges]
+        self.assertEqual(first, second)
+
 
 class TestAggCallgraph(unittest.TestCase):
     def _model(self):

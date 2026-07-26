@@ -25,6 +25,9 @@ class CallResolution(Enum):
                                                                          
     QT_CONNECT = "qt_connect"                                     
     QT_EMIT = "qt_emit"                                   
+                                                                    
+    QML_HANDLER = "qml_handler"                                                
+    QML_ID_REF = "qml_id_ref"                                                        
 
 
 @dataclass(frozen=True)
@@ -33,6 +36,7 @@ class BaseRef:
 
     name: str                                      
     resolved: bool                                        
+    base_module: str | None = None                                  
 
 
 @dataclass(frozen=True)
@@ -86,6 +90,8 @@ class CompositionEdge:
 
     holder: str                              
     held: str                                 
+    holder_module: str | None = None                             
+    held_module: str | None = None                                      
 
 
 @dataclass

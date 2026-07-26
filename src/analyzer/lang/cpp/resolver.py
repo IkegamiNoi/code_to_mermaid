@@ -392,7 +392,9 @@ class _Resolver:
                 for base in cls.bases:
                     target = self._resolve_class(base, mp.name)
                     if target is not None:
-                        refs.append(BaseRef(name=target[1], resolved=True))
+                        refs.append(
+                            BaseRef(name=target[1], resolved=True, base_module=target[0])
+                        )
                         resolved.append(target)
                     else:
                         refs.append(BaseRef(name=base, resolved=False))
@@ -425,7 +427,12 @@ class _Resolver:
                     keyed.append(
                         (
                             (holder_key, held_key),
-                            CompositionEdge(holder=cls.qualname, held=target[1]),
+                            CompositionEdge(
+                                holder=cls.qualname,
+                                held=target[1],
+                                holder_module=mp.name,
+                                held_module=target[0],
+                            ),
                         )
                     )
         keyed.sort(key=lambda ke: ke[0])

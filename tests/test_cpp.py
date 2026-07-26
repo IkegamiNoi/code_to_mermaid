@@ -213,6 +213,14 @@ class InheritanceCompositionTest(unittest.TestCase):
         circle = next(c for c in model.classes if c.name == "geo.Circle")
         self.assertEqual([(b.name, b.resolved) for b in circle.bases], [("geo.Shape", True)])
         self.assertIn(("ui.Canvas", "geo.Circle"), {(e.holder, e.held) for e in model.compositions})
+                                                                
+        by_qual = {c.name: c.module for c in model.classes}
+        self.assertEqual(circle.bases[0].base_module, by_qual["geo.Shape"])
+        edge = next(
+            e for e in model.compositions if (e.holder, e.held) == ("ui.Canvas", "geo.Circle")
+        )
+        self.assertEqual(edge.holder_module, by_qual["ui.Canvas"])
+        self.assertEqual(edge.held_module, by_qual["geo.Circle"])
 
 
 class CallResolutionTest(unittest.TestCase):
